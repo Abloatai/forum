@@ -1,4 +1,4 @@
 {
-  "setup": "npm ci && node node_modules/electron/install.js && node node_modules/esbuild/install.js && npx playwright install --with-deps chromium && npm run lint",
+  "setup": "npm ci && node node_modules/electron/install.js && node node_modules/esbuild/install.js && npx playwright install --with-deps chromium",
   "maintenance": "npm install && node node_modules/electron/install.js && node node_modules/esbuild/install.js"
 }
