@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
-if(!process.env.ABLO_API_KEY)throw new Error('Prepare your own Ablo development project before running the native integration check.');
+if(!process.env.ABLO_SIGNING_KEY)throw new Error('Prepare your own Ablo development project before running the native integration check.');
 const profile = await mkdtemp(join(tmpdir(),'lobby-docs-electron-'));
 const videoDir = process.env.LOBBY_DOCS_VIDEO_DIR;
 if (videoDir) await mkdir(videoDir,{recursive:true});

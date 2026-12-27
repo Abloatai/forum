@@ -32,7 +32,7 @@
     "test:pages": "npm run build && node --import tsx tests/paged-editor.mts"
   },
   "devDependencies": {
-    "@abloatai/ablo": "0.66.16",
+    "@abloatai/ablo": "0.68.0",
     "@ai-sdk/anthropic": "3.0.133",
     "@better-auth/electron": "1.7.25",
     "@electron-forge/cli": "8.0.0-alpha.9",

@@ -27,12 +27,12 @@ test('disconnect during device approval cannot reconnect the account; failed app
  const failed=account(),jobs:Promise<void>[]=[],other=personalCodex(store,failed.open,p=>jobs.push(p));await other.request('alice','codex-connect');failed.complete(false);await Promise.all(jobs);assert.equal((await other.request('alice','codex-status')).connected,false);assert.match((await other.request('alice','codex-status')).error!,/did not complete/);
 });
 test('encrypted Ablo credentials reject another user, tampering and stale writes',async()=>{
- const client=clients(randomUUID()).get('server'),store=encryptedStore('ab'.repeat(32),'unused',client),initial=await store.read('alice');
+ const client=clients(randomUUID()).get('server'),store=encryptedStore('ab'.repeat(32),client),initial=await store.read('alice');
  const first=await store.write('alice',{generation:'one',auth:'synthetic-private-auth'},initial);assert.equal(first.value.auth,'synthetic-private-auth');assert.ok(!JSON.stringify(first.proof).includes('synthetic-private-auth'));
  await store.write('alice',{generation:'two'},first);await assert.rejects(store.write('alice',{generation:'old'},first),/stale_context/);
  assert.deepEqual((await store.read('bob')).value,{generation:''});
  const rows=await client.forumCodexConnections.list({limit:10});const payload=rows[0].payload;await client.forumCodexConnections.update({id:rows[0].id,data:{payload:payload.slice(0,-8)+'AAAAAAAA'}});await assert.rejects(store.read('alice'));
- assert.throws(()=>encryptedStore('bad','unused',client),/invalid_codex_encryption_key/);
+ assert.throws(()=>encryptedStore('bad',client),/invalid_codex_encryption_key/);
 });
 test('shared documents do not share personal model access or create charged messages for unconnected members',async()=>{
  const store=memory(),codex=personalCodex(store),authority=openAuthority(randomUUID(),actor=>codex.agent(actor));const id=randomUUID(),clientID=randomUUID();

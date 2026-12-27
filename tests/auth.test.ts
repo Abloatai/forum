@@ -12,15 +12,16 @@ import {hostedService} from '../src/hosted/index.js';
 import {openAuthority} from './fixtures/authority.js';
 
 const alice:Identity={userId:'alice',organizationId:'team-a',workspace:'team-a',name:'Alice'};
-test('authentication requires a current issuer session and matching organization membership',async()=>{
-  let member:any={userId:'alice',organizationId:'team-a',role:'member'},session:any={user:{id:'alice',name:'Alice'},session:{activeOrganizationId:'team-a'}};
+test('authentication takes the signed-in person and the active organization from the issuer',async()=>{
+  const signedIn={person:{id:'alice',name:'Alice'},credential:{kind:'session'},organizations:[{id:'team-a'}],active_organization_id:'team-a'};let answer:unknown=signedIn,status=200;
   const verify=authAuthority({url:'https://auth.example.test'},async(input,init)=>{
     assert.equal(new Headers(init?.headers).get('authorization'),'Bearer session-token');assert.equal(init?.redirect,'error');
-    return Response.json(String(input).includes('get-session')?session:member);
+    assert.equal(String(input),'https://auth.example.test/api/auth/identity');return Response.json(answer,{status});
   });
   assert.deepEqual(await verify('session-token'),alice);
-  for(const invalid of [{...member,userId:'other'},{...member,organizationId:'other'},{...member,role:''}]){member=invalid;await assert.rejects(verify('session-token'),/auth_required/);}
-  session.user.banned=true;await assert.rejects(verify('session-token'),/auth_required/);
+  for(const refused of [{...signedIn,active_organization_id:null},{...signedIn,credential:{kind:'key'}},{...signedIn,person:null}]){answer=refused;await assert.rejects(verify('session-token'),/auth_required/);}
+  answer={error:'sign_in'};status=401;await assert.rejects(verify('session-token'),/auth_required/);
+  for(status of [429,503])await assert.rejects(verify('session-token'),/auth_unavailable/);
   for(const url of ['http://remote.test','https://auth.test/path','https://user:pass@auth.test'])assert.throws(()=>secureOrigin(url));
 });
 test('membership leases expire and fail closed after revocation',async()=>{
@@ -57,10 +58,10 @@ test('native sessions stay in encrypted storage and workspace changes force reau
 });
 test('browser RPC reuses only the Ablo cookie with exact-origin CSRF and workspace isolation',async()=>{
   const store=randomUUID();
-  const verifyBrowser=authAuthority({url:'https://auth.example.test'},async(input,init)=>{
+  const verifyBrowser=authAuthority({url:'https://auth.example.test'},async(_input,init)=>{
     assert.equal(new Headers(init?.headers).get('cookie'),'__Secure-better-auth.session_token=signed-session');
     assert.equal(new Headers(init?.headers).has('authorization'),false);
-    return Response.json(String(input).includes('get-session')?{user:{id:'alice',name:'Alice'},session:{activeOrganizationId:'team-a'}}:{userId:'alice',organizationId:'team-a',role:'member'});
+    return Response.json({person:{id:'alice',name:'Alice'},credential:{kind:'session'},active_organization_id:'team-a'});
   },'cookie');
   const service=hostedService({verifyBrowser,authority:workspace=>openAuthority(store,undefined,workspace)});
   const cookie='unrelated=secret; __Secure-better-auth.session_token=signed-session; better-auth-staging.session_token=staging';
@@ -72,12 +73,4 @@ test('browser RPC reuses only the Ablo cookie with exact-origin CSRF and workspa
   assert.equal((await call({action:'session'},{cookie:''})).status,401);
   assert.equal((await call({action:'session'},{'x-forum-workspace':'team-b'})).status,401);
   assert.equal((await call({action:'browser-sign-out'})).status,400);
-});
-test('browser identity without an active team requires an actual organization membership',async()=>{
-  let members:any[]=[{userId:'alice',organizationId:'team-a',role:'member'}];
-  const verify=authAuthority({url:'https://auth.example.test'},async(input)=>{
-    const url=String(input);return Response.json(url.includes('get-session')?{user:{id:'alice',name:'Alice'},session:{}}:url.endsWith('organization/list')?[{id:'team-a'}]:{members});
-  },'cookie');
-  assert.deepEqual(await verify('better-auth.session_token=sample'),alice);
-  members=[{userId:'other',organizationId:'team-a',role:'member'}];await assert.rejects(verify('better-auth.session_token=sample'),/auth_required/);
 });

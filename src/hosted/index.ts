@@ -1,4 +1,5 @@
 import {authAuthority,identityLease,browserSessionCookie,type Identity} from '../auth/index.js';
+import {abloSettings,actorClients} from '../ablo/index.js';
 import {openAuthority} from '../server/index.js';
 import type {Request as DocumentRequest} from '../document/index.js';
 import {configuredCodex,type personalCodex} from '../codex/index.js';
@@ -17,6 +18,8 @@ export function hostedService(options:{verify?:(token:string)=>Promise<Identity>
   const team=membersService(options.teamFetch);
   const browserOrigin=options.browserOrigin??'https://forum.abloatai.com';
   const codex=options.codex??configuredCodex(options.waitUntil);
+  const connected=()=>{const settings=abloSettings();return (workspace:string)=>openAuthority(codex?actor=>codex.agent(actor):undefined,actorClients(settings),workspace);};
+  const open=options.authority??connected();
   const workspaces=new Map<string,Authority>();
   let pending=0;
   const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff'}});
@@ -52,7 +55,7 @@ export function hostedService(options:{verify?:(token:string)=>Promise<Identity>
       let authority=workspaces.get(identity.organizationId);
       if(!authority){
         if(workspaces.size>=128)throw new Error('service_busy');
-        authority=(options.authority??(workspace=>openAuthority(codex?actor=>codex.agent(actor):undefined,undefined,workspace)))(identity.organizationId);
+        authority=open(identity.organizationId);
         workspaces.set(identity.organizationId,authority);
       }
       if(input?.action==='session')return json({identity,workspace:await authority.workspace()});

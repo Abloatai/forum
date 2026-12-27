@@ -1,11 +1,10 @@
 import {createCipheriv,createDecipheriv,randomBytes,createHash} from 'node:crypto';
-import Ablo from '@abloatai/ablo';
-import {abloSchema,commit,type Client} from '../ablo/index.js';
+import {codexClient,commit,type Client} from '../ablo/index.js';
 import type {Model} from '../agent/models.js';
 export type Connection={generation:string;auth?:string;view?:{email:string;plan:string;models:Model[]};login?:{verificationUrl:string;userCode:string;expiresAt:number};leaseUntil?:number;updatedAt?:number;error?:string};
 export type Saved={value:Connection;proof?:NonNullable<Awaited<ReturnType<Client['forumCodexConnections']['read']>>>};
 export type Store={read(user:string):Promise<Saved>;write(user:string,value:Connection,previous:Saved):Promise<Saved>};
-export function encryptedStore(key:string,apiKey=process.env.ABLO_API_KEY,client=Ablo({schema:abloSchema,apiKey,transport:'http'})):Store{
+export function encryptedStore(key:string,client=codexClient()):Store{
  if(!/^[a-f0-9]{64}$/i.test(key))throw new Error('invalid_codex_encryption_key');
  const secret=Buffer.from(key,'hex');
  const id=(user:string)=>createHash('sha256').update('forum-codex:'+user).digest('hex');

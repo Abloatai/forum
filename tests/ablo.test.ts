@@ -9,7 +9,7 @@ import {schema,type Snapshot} from '../src/document/index.js';
 import {startServer} from '../src/server/index.js';
 import {connectBridge} from '../src/realtime/index.js';
 
-test('live Ablo: separate native authorities, atomic competing edits, retry receipts, two agents and two humans',{skip:!process.env.ABLO_API_KEY,timeout:180_000},async()=>{
+test('live Ablo: separate native authorities, atomic competing edits, retry receipts, two agents and two humans',{skip:!process.env.ABLO_SIGNING_KEY,timeout:180_000},async()=>{
  const dir=await mkdtemp(join(tmpdir(),'forum-live-')),token='synthetic-live-'.repeat(4),id=randomUUID();
  const agent={command:resolve('tests/fixtures/agent.mjs'),home:dir,scripted:true};
  const first=await startServer({token,agent}),second=await startServer({token,agent});

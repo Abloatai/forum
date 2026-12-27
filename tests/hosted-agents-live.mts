@@ -13,7 +13,7 @@ import {actorClients} from '../src/ablo/index.js';
 import {schema,type Snapshot,type Changes,type Request} from '../src/document/index.js';
 
 const branch=process.env.FORUM_LIVE_TEST_BRANCH;
-if(!branch?.startsWith('br_')||!process.env.ABLO_API_KEY||!process.env.FORUM_AGENT_TRACE_DIR)throw Error('Set a disposable test branch key, FORUM_LIVE_TEST_BRANCH, and private FORUM_AGENT_TRACE_DIR.');
+if(!branch?.startsWith('br_')||!process.env.ABLO_SIGNING_KEY||!process.env.FORUM_AGENT_TRACE_DIR)throw Error('Connect Forum to a disposable test branch, and set FORUM_LIVE_TEST_BRANCH and private FORUM_AGENT_TRACE_DIR.');
 const base=hostedAgentConfiguration();if(!base)throw Error('Hosted model configuration required.');
 const traceID=randomUUID(),events:unknown[]=[],directory=resolve(process.env.FORUM_AGENT_TRACE_DIR);await mkdir(directory,{recursive:true,mode:0o700});
 const clients=actorClients();assert.ok((await clients.workspace()).endsWith(':'+branch),'Refuse to write outside the explicitly selected disposable branch.');
@@ -109,6 +109,6 @@ try{
  releaseReaders();
  await a.close();await b.close();
  // Fixture text only; never persist credentials, provider headers or request options.
- const serialized=JSON.stringify({traceID,branch,events},null,2);if([process.env.FORUM_MODEL_API_KEY,process.env.ABLO_API_KEY].some(key=>key&&serialized.includes(key)))throw Error('Refuse trace containing a credential');
+ const serialized=JSON.stringify({traceID,branch,events},null,2);if([process.env.FORUM_MODEL_API_KEY,JSON.parse(process.env.ABLO_SIGNING_KEY!).d].some(key=>key&&serialized.includes(key)))throw Error('Refuse trace containing a credential');
  await writeFile(resolve(directory,'trace.json'),serialized,{mode:0o600});
 }
