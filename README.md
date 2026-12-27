@@ -44,14 +44,19 @@ Do this once for each branch, locally or before a deployment, in this order. The
 command is `npx --package @abloatai/cli@0.68.0 ablo-sync`, written `ablo-sync` here.
 
 1. `ablo-sync login`, as an owner or administrator of your Ablo organization.
-2. Connect the database. This needs a secret key with every right, made here for one
-   day. A database that an earlier version connected has to be connected again.
+2. Set up the database and the schema, with a secret key made here for one day. Leave
+   out `migrate` if the database already has Forum's tables. A database that an earlier
+   version connected has to be connected again.
 
    ```sh
-   export ABLO_API_KEY=$(ablo-sync keys create --expires-in-days 1)
-   ablo-sync connect apply --url YOUR_DATABASE_URL
+   export DATABASE_URL=YOUR_DATABASE_URL
+   export ABLO_API_KEY=$(ablo-sync keys create --can '*,schema:push' --expires-in-days 1)
+   ablo-sync migrate --schema src/ablo/schema.ts
+   ablo-sync connect apply \
+     --tables forumCodexConnections,forumDocuments,forumSteps,forumReceipts,forumMessages,forumRuns
+   ablo-sync push --schema src/ablo/schema.ts
    ablo-sync whoami --json   # the three ids for step 4
-   unset ABLO_API_KEY
+   unset ABLO_API_KEY DATABASE_URL
    ```
 
 3. Register Forum's server as an issuer. This makes its key pair, writes
@@ -75,16 +80,12 @@ command is `npx --package @abloatai/cli@0.68.0 ablo-sync`, written `ablo-sync` h
    | `ABLO_API_URL` | Only for another engine than hosted Ablo |
 
    Forum doesn't start without the first six settings.
-5. Push the schema, with a key that can do only that:
 
-   ```sh
-   ABLO_API_KEY=$(ablo-sync keys create --can schema:push --expires-in-days 1) \
-     ablo-sync push --schema src/ablo/schema.ts
-   ```
+After a later change of the schema, a key made with `--can schema:push` is enough for `push`.
 
 These commands act on production. For another branch, add `--branch NAME` to
 `keys create` and `issuers add`. Forum's server signs its own sessions and reads no
-`ABLO_API_KEY`; only the command line uses these two keys.
+`ABLO_API_KEY`; only the command line uses that key.
 
 ## Agents
 
