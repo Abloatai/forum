@@ -43,25 +43,48 @@ hosted Ablo in both cases.
 Do this once for each branch, locally or before a deployment, in this order. The
 command is `npx --package @abloatai/cli@0.68.0 ablo-sync`, written `ablo-sync` here.
 
-1. `ablo-sync login`, then `ablo-sync connect apply --url YOUR_DATABASE_URL`. A
-   database that an earlier version connected has to be connected again.
-2. `ablo-sync issuers add` registers Forum's server as an issuer on the branch and
-   can make its key pair. Allow it services and every model of
-   `src/ablo/schema.ts`.
-3. Set these for Forum's server, locally in the ignored `.env.local`:
+1. `ablo-sync login`, as an owner or administrator of your Ablo organization.
+2. Connect the database. This needs a secret key with every right, made here for one
+   day. A database that an earlier version connected has to be connected again.
+
+   ```sh
+   export ABLO_API_KEY=$(ablo-sync keys create --expires-in-days 1)
+   ablo-sync connect apply --url YOUR_DATABASE_URL
+   ablo-sync whoami --json   # the three ids for step 4
+   unset ABLO_API_KEY
+   ```
+
+3. Register Forum's server as an issuer. This makes its key pair, writes
+   `ABLO_SIGNING_KEY` to the file, and shows the issuer and the audience. `--can`
+   is all that Forum's sessions do; who may write a model may read it.
+
+   ```sh
+   ablo-sync issuers add forum --issuer https://YOUR_FORUM_ADDRESS \
+     --can forumDocuments.create,forumDocuments.update,forumSteps.create,forumReceipts.create,forumMessages.create,forumRuns.create,forumRuns.update,forumCodexConnections.create,forumCodexConnections.update \
+     >> .env.local
+   ```
+
+4. Set these for Forum's server, locally in the ignored `.env.local`:
 
    | Setting | Value |
    | --- | --- |
    | `ABLO_ORGANIZATION` | The id of your Ablo organization |
    | `ABLO_PROJECT`, `ABLO_BRANCH` | The ids of the project and the branch. Unsent drafts are kept under all three ids, so don't change them later |
-   | `ABLO_ISSUER`, `ABLO_AUDIENCE` | As registered in step 2 |
-   | `ABLO_SIGNING_KEY` | The private key from step 2, a JWK with its `kid`, in single quotes. A secret of the server |
+   | `ABLO_ISSUER`, `ABLO_AUDIENCE` | As shown in step 3 |
+   | `ABLO_SIGNING_KEY` | From step 3. A secret of the server |
    | `ABLO_API_URL` | Only for another engine than hosted Ablo |
 
-   `ablo-sync whoami` shows the three ids. Forum doesn't start without the first six settings.
-4. `ablo-sync push --schema src/ablo/schema.ts`
+   Forum doesn't start without the first six settings.
+5. Push the schema, with a key that can do only that:
 
-Forum itself never needs an Ablo API key; only the command line uses one.
+   ```sh
+   ABLO_API_KEY=$(ablo-sync keys create --can schema:push --expires-in-days 1) \
+     ablo-sync push --schema src/ablo/schema.ts
+   ```
+
+These commands act on production. For another branch, add `--branch NAME` to
+`keys create` and `issuers add`. Forum's server signs its own sessions and reads no
+`ABLO_API_KEY`; only the command line uses these two keys.
 
 ## Agents
 
