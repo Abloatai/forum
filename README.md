@@ -23,25 +23,45 @@ and the agent has to read it again before retrying.
 
 ## Run locally
 
-You need Node.js 24 or later and an Ablo development project. Create a separate
-project for Forum so its schema doesn't affect another application.
+You need Node.js 24 or later, an Ablo project and a Postgres database. Create a
+separate project for Forum so its schema doesn't affect another application.
 
 ```sh
 git clone https://github.com/Abloatai/forum.git
 cd forum
 npm ci
-npx --package @abloatai/cli@0.66.16 ablo login --project YOUR_PROJECT
-npx --package @abloatai/cli@0.66.16 ablo dev --branch forum-local --schema src/ablo/schema.ts --no-watch
-npm start
 ```
 
-Follow any setup instructions from the CLI. It writes the branch key to ignored
-`.env.local`; rerun `ablo dev` when that key expires. Connect to the same branch
-to work on the same documents.
+[Connect Ablo](#connect-ablo), then run `npm start`. Without `ABLO_SIGNING_KEY`,
+`npm start` opens the hosted sign-in flow instead.
 
 You can run Forum locally or host the application yourself. It connects to
-hosted Ablo in both cases. Starting without a development key opens the hosted
-sign-in flow.
+hosted Ablo in both cases.
+
+## Connect Ablo
+
+Do this once for each branch, locally or before a deployment, in this order. The
+command is `npx --package @abloatai/cli@0.68.0 ablo-sync`, written `ablo-sync` here.
+
+1. `ablo-sync login`, then `ablo-sync connect apply --url YOUR_DATABASE_URL`. A
+   database that an earlier version connected has to be connected again.
+2. `ablo-sync issuers add` registers Forum's server as an issuer on the branch and
+   can make its key pair. Allow it services and every model of
+   `src/ablo/schema.ts`.
+3. Set these for Forum's server, locally in the ignored `.env.local`:
+
+   | Setting | Value |
+   | --- | --- |
+   | `ABLO_ORGANIZATION` | The id of your Ablo organization |
+   | `ABLO_PROJECT`, `ABLO_BRANCH` | The ids of the project and the branch. Unsent drafts are kept under all three ids, so don't change them later |
+   | `ABLO_ISSUER`, `ABLO_AUDIENCE` | As registered in step 2 |
+   | `ABLO_SIGNING_KEY` | The private key from step 2, a JWK with its `kid`, in single quotes. A secret of the server |
+   | `ABLO_API_URL` | Only for another engine than hosted Ablo |
+
+   `ablo-sync whoami` shows the three ids. Forum doesn't start without the first six settings.
+4. `ablo-sync push --schema src/ablo/schema.ts`
+
+Forum itself never needs an Ablo API key; only the command line uses one.
 
 ## Agents
 
@@ -62,7 +82,7 @@ npm run build
 
 The Node coverage report measures source loaded by that test run. Browser and
 Mac checks run separately. The default tests use simulated services. A live Ablo test also runs if
-`ABLO_API_KEY` is exported; use a disposable branch. The
+the settings of [Connect Ablo](#connect-ablo) are exported; use a disposable branch. The
 [operations doc](docs/operations.md#live-collaboration-verification) covers real
 model checks and the browser and Electron tests. Run `npm run make` to package
 the Mac app.

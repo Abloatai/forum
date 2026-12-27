@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Explicit deterministic test process. No model, network provider, or credentials.
 import assert from 'node:assert/strict';
-assert.equal(process.env.ABLO_API_KEY,undefined);
+assert.equal(process.env.ABLO_SIGNING_KEY,undefined);
 const url=process.env.LOBBY_DOCS_TEST_MCP;
 if(!url)throw new Error('This fixture requires explicit scripted mode');
 let prompt='';for await(const chunk of process.stdin)prompt+=chunk;

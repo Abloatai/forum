@@ -18,7 +18,7 @@ const html = join(__dirname, '../renderer/index.html'), trustedURL = pathToFileU
 const windows = new Map<number, {window: BrowserWindow; bridge: ReturnType<typeof connectBridge>; draft?: Draft; offline: boolean}>();
 let server: Awaited<ReturnType<typeof startServer>> | undefined;
 let drafts: DatabaseSync|undefined;
-const local=!!process.env.ABLO_API_KEY;
+const local=!!process.env.ABLO_SIGNING_KEY;
 const site=secureOrigin(process.env.FORUM_API_URL??'https://forum.abloatai.com');
 let signedIn:Session|undefined,saved:ReturnType<typeof sessionStorage>|undefined,login:AbortController|undefined,authMessage='',generation=0;
 const native=nativeSignIn(site,(...args)=>fetch(...args));

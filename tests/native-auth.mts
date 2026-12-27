@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
 const site=`http://127.0.0.1:${(server.address() as {port:number}).port}`;
-const env:Record<string,string>={...process.env,LOBBY_DOCS_PROFILE:profile,FORUM_API_URL:site};delete env.ABLO_API_KEY;delete env.ELECTRON_RUN_AS_NODE;
+const env:Record<string,string>={...process.env,LOBBY_DOCS_PROFILE:profile,FORUM_API_URL:site};delete env.ABLO_SIGNING_KEY;delete env.ELECTRON_RUN_AS_NODE;
 let app:Awaited<ReturnType<typeof electron.launch>>|undefined;
 async function launch(){app=await electron.launch({...(process.env.FORUM_TEST_EXECUTABLE?{executablePath:process.env.FORUM_TEST_EXECUTABLE,args:[]}:{args:['.']}),env,...(process.env.FORUM_NATIVE_VIDEO_DIR?{recordVideo:{dir:process.env.FORUM_NATIVE_VIDEO_DIR,size:{width:1280,height:900}}}:{})});app.context().setDefaultTimeout(15000);return app.firstWindow();}
 try{

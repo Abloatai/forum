@@ -48,17 +48,16 @@ test('an authenticated unassigned profile can bootstrap but cannot read or creat
  assert.equal((await send('list')).status,401);assert.equal((await send('create')).status,401);assert.equal(opened,false);
 });
 test('unassigned issuer sessions are admitted only by the setup verifier, and upstream failures stay sanitized',async()=>{
- const fetcher:typeof fetch=async input=>Response.json(String(input).includes('get-session')?{user:{id:'new',name:'New'},session:{}}:[]);
+ const fetcher:typeof fetch=async()=>Response.json({person:{id:'new',name:'New'},credential:{kind:'session'},organizations:[],active_organization_id:null});
  await assert.rejects(authAuthority({url:'https://auth.abloatai.com'},fetcher)('sample'),/auth_required/);
  const profile=await authAuthority({url:'https://auth.abloatai.com'},fetcher,'bearer',true)('sample');assert.equal(profile.organizationId,'');assert.equal(profile.userId,'new');
  const bad=membersService(async()=>Response.json({private:'never exposed'},{status:503}));await assert.rejects(bad({action:'team-state'},identity,{cookie:'sample'},'https://forum.abloatai.com'),/^Error: team_unavailable$/);
 });
-test('a revoked active workspace cannot grant document access but setup can recover another proved membership',async()=>{
- const fetcher:typeof fetch=async input=>{const path=String(input);if(path.includes('get-session'))return Response.json({user:{id:'owner'},session:{activeOrganizationId:'revoked'}});if(path.includes('get-active-member'))return Response.json({}, {status:403});if(path.includes('organization/list'))return Response.json([{id:'remaining'}]);return Response.json({members:[{userId:'owner',organizationId:'remaining',role:'member'}]});};
+test('nobody is put into an organization they did not choose, and Auth without an answer is no sign-out',async()=>{
+ const fetcher:typeof fetch=async()=>Response.json({person:{id:'owner'},credential:{kind:'session'},organizations:[{id:'remaining'}],active_organization_id:null});
  await assert.rejects(authAuthority({url:'https://auth.abloatai.com'},fetcher)('sample'),/auth_required/);
- assert.equal((await authAuthority({url:'https://auth.abloatai.com'},fetcher,'bearer',true)('sample')).organizationId,'remaining');
- const unavailable:typeof fetch=async input=>String(input).includes('get-session')?Response.json({user:{id:'owner'},session:{activeOrganizationId:'revoked'}}):Response.json({}, {status:503});
- await assert.rejects(authAuthority({url:'https://auth.abloatai.com'},unavailable,'bearer',true)('sample'),/auth_unavailable/);
+ assert.equal((await authAuthority({url:'https://auth.abloatai.com'},fetcher,'bearer',true)('sample')).organizationId,'');
+ await assert.rejects(authAuthority({url:'https://auth.abloatai.com'},async()=>Response.json({}, {status:503}),'bearer',true)('sample'),/auth_unavailable/);
 });
 test('team switching bypasses an old workspace header only after fresh issuer proof and ordinary requests refresh the new scope',async()=>{
  let active='team',proofs=0;

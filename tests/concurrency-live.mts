@@ -8,7 +8,7 @@ import {startServer} from '../src/server/index.js';
 import {connectBridge} from '../src/realtime/index.js';
 import {concurrentEditors} from './fixtures/concurrent-editors.js';
 const branch=process.env.FORUM_LIVE_TEST_BRANCH,directory=process.env.FORUM_AGENT_TRACE_DIR;
-if(!branch||!/^br_(?!root_)[a-z0-9]+$/.test(branch)||!process.env.ABLO_API_KEY||!directory)throw Error('Set a disposable branch key, FORUM_LIVE_TEST_BRANCH, and private FORUM_AGENT_TRACE_DIR.');
+if(!branch||!/^br_(?!root_)[a-z0-9]+$/.test(branch)||!process.env.ABLO_SIGNING_KEY||!directory)throw Error('Connect Forum to a disposable branch, and set FORUM_LIVE_TEST_BRANCH and private FORUM_AGENT_TRACE_DIR.');
 const traceID=randomUUID(),events:unknown[]=[],evidence:Record<string,unknown>={traceID,branch,realHostedAblo:true,events},actors=actorClients();
 try{assert.ok((await actors.workspace()).endsWith(':'+branch),'Refuse another branch.');}finally{await actors.close();}
 const token='synthetic-live-concurrency-'.repeat(3),servers:Awaited<ReturnType<typeof startServer>>[]=[],bridges:ReturnType<typeof connectBridge>[]=[];
@@ -27,6 +27,6 @@ try{
 finally{
  for(const bridge of bridges)bridge.close();await Promise.all(servers.map(server=>server.close()));
  await mkdir(directory,{recursive:true,mode:0o700});
- const serialized=JSON.stringify(evidence,null,2);assert.ok(!serialized.includes(process.env.ABLO_API_KEY!));
+ const serialized=JSON.stringify(evidence,null,2);assert.ok(!serialized.includes(JSON.parse(process.env.ABLO_SIGNING_KEY!).d));
  await writeFile(resolve(directory,'concurrency.json'),serialized,{mode:0o600});
 }
